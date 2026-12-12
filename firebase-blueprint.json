@@ -1,0 +1,301 @@
+{
+  "entities": {
+    "FarmProfile": {
+      "title": "FarmProfile",
+      "description": "Core farm homestead progress, currency, level, and stats for a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this farm."
+        },
+        "farmName": {
+          "type": "string",
+          "description": "Custom display name for the player's farm (1-40 chars)."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Current gold coin balance (0-10000000)."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Total earned experience points (0-10000000)."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Current farm level (1-100)."
+        },
+        "totalHarvests": {
+          "type": "integer",
+          "description": "Lifetime count of crops harvested and animal goods collected."
+        },
+        "totalOrdersCompleted": {
+          "type": "integer",
+          "description": "Lifetime count of village market orders fulfilled."
+        },
+        "unlockedPlots": {
+          "type": "integer",
+          "description": "Number of unlocked garden plots (4-9)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on every write."
+        }
+      },
+      "required": [
+        "userId",
+        "farmName",
+        "coins",
+        "xp",
+        "level",
+        "totalHarvests",
+        "totalOrdersCompleted",
+        "unlockedPlots",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FarmPlot": {
+      "title": "FarmPlot",
+      "description": "An individual soil bed in the 3x3 farm field grid.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "plotIndex": {
+          "type": "integer",
+          "description": "Zero-based plot index (0-8)."
+        },
+        "cropType": {
+          "type": "string",
+          "enum": ["NONE", "WHEAT", "CARROT", "STRAWBERRY", "CORN", "SUNFLOWER", "PUMPKIN"],
+          "description": "Currently planted crop enum name or NONE."
+        },
+        "plantedAtMs": {
+          "type": "integer",
+          "description": "Epoch milliseconds when crop was planted (0 when empty)."
+        },
+        "growthDurationMs": {
+          "type": "integer",
+          "description": "Total growth duration in milliseconds (0 when empty)."
+        },
+        "watered": {
+          "type": "boolean",
+          "description": "Whether this crop cycle has been watered for speed boost."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "plotIndex",
+        "cropType",
+        "plantedAtMs",
+        "growthDurationMs",
+        "watered",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FarmAnimal": {
+      "title": "FarmAnimal",
+      "description": "An adopted farm animal producing goods in the pasture.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "species": {
+          "type": "string",
+          "enum": ["HEN", "COW", "SHEEP", "BEES", "PIG"],
+          "description": "Animal species enum name."
+        },
+        "nickname": {
+          "type": "string",
+          "description": "Friendly display name for the animal (1-30 chars)."
+        },
+        "happiness": {
+          "type": "integer",
+          "description": "Happiness meter (0-100)."
+        },
+        "lastCollectedAtMs": {
+          "type": "integer",
+          "description": "Epoch milliseconds when goods were last collected or animal was adopted."
+        },
+        "productionDurationMs": {
+          "type": "integer",
+          "description": "Duration in milliseconds until next product is ready."
+        },
+        "fed": {
+          "type": "boolean",
+          "description": "Whether the animal has been fed for a speed boost during this cycle."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "species",
+        "nickname",
+        "happiness",
+        "lastCollectedAtMs",
+        "productionDurationMs",
+        "fed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BarnItem": {
+      "title": "BarnItem",
+      "description": "Stored quantity of a harvested crop or animal good in the player's barn.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "itemKey": {
+          "type": "string",
+          "enum": ["WHEAT", "CARROT", "STRAWBERRY", "CORN", "SUNFLOWER", "PUMPKIN", "EGG", "MILK", "WOOL", "HONEY", "TRUFFLE"],
+          "description": "FarmGood enum key."
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Count stored in the barn (0-99999)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "itemKey",
+        "quantity",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MarketOrder": {
+      "title": "MarketOrder",
+      "description": "A villager request at the farm stand awarding coins and XP.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "slotIndex": {
+          "type": "integer",
+          "description": "Order board slot index (0-2)."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Villager requesting the goods (1-40 chars)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short order description (1-60 chars)."
+        },
+        "itemKey": {
+          "type": "string",
+          "enum": ["WHEAT", "CARROT", "STRAWBERRY", "CORN", "SUNFLOWER", "PUMPKIN", "EGG", "MILK", "WOOL", "HONEY", "TRUFFLE"],
+          "description": "Requested FarmGood enum key."
+        },
+        "requiredQty": {
+          "type": "integer",
+          "description": "Quantity requested (1-50)."
+        },
+        "rewardCoins": {
+          "type": "integer",
+          "description": "Coin reward on delivery (1-50000)."
+        },
+        "rewardXp": {
+          "type": "integer",
+          "description": "XP reward on delivery (1-10000)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "COMPLETED"],
+          "description": "Order lifecycle state."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "slotIndex",
+        "customerName",
+        "title",
+        "itemKey",
+        "requiredQty",
+        "rewardCoins",
+        "rewardXp",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/FarmProfile" },
+      "description": "Per-user farm profile, coins, level, XP, and lifetime counters."
+    },
+    "/users/{userId}/plots/{plotId}": {
+      "schema": { "$ref": "#/entities/FarmPlot" },
+      "description": "User-owned soil plots for planting, watering, and harvesting crops."
+    },
+    "/users/{userId}/animals/{animalId}": {
+      "schema": { "$ref": "#/entities/FarmAnimal" },
+      "description": "User-owned pasture animals producing eggs, milk, wool, honey, and truffles."
+    },
+    "/users/{userId}/inventory/{itemKey}": {
+      "schema": { "$ref": "#/entities/BarnItem" },
+      "description": "User-owned barn pantry item counts."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/MarketOrder" },
+      "description": "User-owned village market stand orders."
+    }
+  }
+}

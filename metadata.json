@@ -1,0 +1,6 @@
+{
+  "name": "Sunmeadow",
+  "description": "A cozy interactive farm game where you plant crops, care for animals, harvest goods, and grow your homestead with cloud-saved progress.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

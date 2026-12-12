@@ -1,0 +1,290 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidCropType(v) {
+      return v is string && v.size() >= 4 && v.size() <= 16 &&
+        v in ['NONE', 'WHEAT', 'CARROT', 'STRAWBERRY', 'CORN', 'SUNFLOWER', 'PUMPKIN'];
+    }
+
+    function isValidAnimalSpecies(v) {
+      return v is string && v.size() >= 3 && v.size() <= 12 &&
+        v in ['HEN', 'COW', 'SHEEP', 'BEES', 'PIG'];
+    }
+
+    function isValidGoodKey(v) {
+      return v is string && v.size() >= 3 && v.size() <= 16 &&
+        v in ['WHEAT', 'CARROT', 'STRAWBERRY', 'CORN', 'SUNFLOWER', 'PUMPKIN', 'EGG', 'MILK', 'WOOL', 'HONEY', 'TRUFFLE'];
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidFarmProfile(data) {
+      return data.keys().hasAll([
+          'userId', 'farmName', 'coins', 'xp', 'level',
+          'totalHarvests', 'totalOrdersCompleted', 'unlockedPlots',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'farmName', 'coins', 'xp', 'level',
+          'totalHarvests', 'totalOrdersCompleted', 'unlockedPlots',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.userId == request.auth.uid &&
+        data.farmName is string && data.farmName.size() >= 1 && data.farmName.size() <= 40 &&
+        data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+        data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+        data.level is int && data.level >= 1 && data.level <= 100 &&
+        data.totalHarvests is int && data.totalHarvests >= 0 && data.totalHarvests <= 10000000 &&
+        data.totalOrdersCompleted is int && data.totalOrdersCompleted >= 0 && data.totalOrdersCompleted <= 10000000 &&
+        data.unlockedPlots is int && data.unlockedPlots >= 4 && data.unlockedPlots <= 9 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFarmPlot(data) {
+      return data.keys().hasAll([
+          'userId', 'plotIndex', 'cropType', 'plantedAtMs',
+          'growthDurationMs', 'watered', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'plotIndex', 'cropType', 'plantedAtMs',
+          'growthDurationMs', 'watered', 'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.userId == request.auth.uid &&
+        data.plotIndex is int && data.plotIndex >= 0 && data.plotIndex <= 8 &&
+        isValidCropType(data.cropType) &&
+        data.plantedAtMs is int && data.plantedAtMs >= 0 && data.plantedAtMs <= 4102444800000 &&
+        data.growthDurationMs is int && data.growthDurationMs >= 0 && data.growthDurationMs <= 600000 &&
+        data.watered is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFarmAnimal(data) {
+      return data.keys().hasAll([
+          'userId', 'species', 'nickname', 'happiness',
+          'lastCollectedAtMs', 'productionDurationMs', 'fed',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'species', 'nickname', 'happiness',
+          'lastCollectedAtMs', 'productionDurationMs', 'fed',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.userId == request.auth.uid &&
+        isValidAnimalSpecies(data.species) &&
+        data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 30 &&
+        data.happiness is int && data.happiness >= 0 && data.happiness <= 100 &&
+        data.lastCollectedAtMs is int && data.lastCollectedAtMs >= 0 && data.lastCollectedAtMs <= 4102444800000 &&
+        data.productionDurationMs is int && data.productionDurationMs >= 1000 && data.productionDurationMs <= 600000 &&
+        data.fed is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBarnItem(data) {
+      return data.keys().hasAll([
+          'userId', 'itemKey', 'quantity', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'itemKey', 'quantity', 'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.userId == request.auth.uid &&
+        isValidGoodKey(data.itemKey) &&
+        data.quantity is int && data.quantity >= 0 && data.quantity <= 99999 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMarketOrder(data) {
+      return data.keys().hasAll([
+          'userId', 'slotIndex', 'customerName', 'title',
+          'itemKey', 'requiredQty', 'rewardCoins', 'rewardXp',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'slotIndex', 'customerName', 'title',
+          'itemKey', 'requiredQty', 'rewardCoins', 'rewardXp',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.userId == request.auth.uid &&
+        data.slotIndex is int && data.slotIndex >= 0 && data.slotIndex <= 2 &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 40 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 60 &&
+        isValidGoodKey(data.itemKey) &&
+        data.requiredQty is int && data.requiredQty >= 1 && data.requiredQty <= 50 &&
+        data.rewardCoins is int && data.rewardCoins >= 1 && data.rewardCoins <= 50000 &&
+        data.rewardXp is int && data.rewardXp >= 1 && data.rewardXp <= 10000 &&
+        data.status is string && data.status.size() >= 4 && data.status.size() <= 16 &&
+        data.status in ['OPEN', 'COMPLETED'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- COLLECTION RULES ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidFarmProfile(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidFarmProfile(incoming()) &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Action: Rename farm
+          incoming().diff(existing()).affectedKeys().hasOnly(['farmName', 'updatedAt']) ||
+          // Action: Farm progress update (coins, xp, level, harvests, orders, unlocked plots)
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'coins', 'xp', 'level', 'totalHarvests', 'totalOrdersCompleted', 'unlockedPlots', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Subcollection: Garden Plots
+      match /plots/{plotId} {
+        allow get: if isOwner(userId) && isValidId(plotId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(plotId) &&
+          isValidFarmPlot(incoming());
+
+        allow update: if isSignedIn() &&
+          isValidFarmPlot(incoming()) &&
+          isOwner(userId) &&
+          isValidId(plotId) &&
+          incoming().userId == existing().userId &&
+          incoming().plotIndex == existing().plotIndex &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            // Action: Plant, water, or harvest plot
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'cropType', 'plantedAtMs', 'growthDurationMs', 'watered', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(plotId);
+      }
+
+      // Subcollection: Pasture Animals
+      match /animals/{animalId} {
+        allow get: if isOwner(userId) && isValidId(animalId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(animalId) &&
+          isValidFarmAnimal(incoming());
+
+        allow update: if isSignedIn() &&
+          isValidFarmAnimal(incoming()) &&
+          isOwner(userId) &&
+          isValidId(animalId) &&
+          incoming().userId == existing().userId &&
+          incoming().species == existing().species &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            // Action: Care, feed, pet, collect, or rename animal
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'nickname', 'happiness', 'lastCollectedAtMs', 'productionDurationMs', 'fed', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(animalId);
+      }
+
+      // Subcollection: Barn Inventory
+      match /inventory/{itemKey} {
+        allow get: if isOwner(userId) && isValidId(itemKey);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(itemKey) &&
+          incoming().itemKey == itemKey &&
+          isValidBarnItem(incoming());
+
+        allow update: if isSignedIn() &&
+          isValidBarnItem(incoming()) &&
+          isOwner(userId) &&
+          isValidId(itemKey) &&
+          incoming().userId == existing().userId &&
+          incoming().itemKey == existing().itemKey &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            // Action: Adjust item count
+            incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'updatedAt'])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(itemKey);
+      }
+
+      // Subcollection: Village Market Orders
+      match /orders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(orderId) &&
+          incoming().status == 'OPEN' &&
+          isValidMarketOrder(incoming());
+
+        allow update: if isSignedIn() &&
+          isValidMarketOrder(incoming()) &&
+          isOwner(userId) &&
+          isValidId(orderId) &&
+          incoming().userId == existing().userId &&
+          incoming().slotIndex == existing().slotIndex &&
+          incoming().createdAt == existing().createdAt &&
+          // Terminal state locking: COMPLETED orders cannot be modified
+          existing().status != 'COMPLETED' &&
+          (
+            // Action: Fulfill order
+            (incoming().status == 'COMPLETED' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          );
+
+        allow delete: if isOwner(userId) && isValidId(orderId);
+      }
+    }
+  }
+}
